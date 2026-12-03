@@ -119,6 +119,22 @@ The Level Editor builds with the same Visual Studio 2026 / `v145` / Win32 toolch
 
 The script builds HPL2 first if its library is missing, then builds the Level Editor. The executable is written to `artifacts/Release/LevelEditor.exe`. To run it, copy it into an existing Amnesia install alongside the game's data files; the editor loads its GUI skin and other assets from there, not from this repository.
 
+### Building MapView
+
+MapView opens a `.map` file in the bare HPL2 engine with a free-flying camera, without the game's scripts or entity types. It builds with the same toolchain and is not part of `build-windows.ps1` either:
+
+```powershell
+.\scripts\build-windows-map-view.ps1
+```
+
+The script builds HPL2 first if its library is missing, then builds MapView. The executable is written to `artifacts/Release/MapView.exe`. Run it from an Amnesia install, or with an install as its working directory, and pass the map's path as its only argument:
+
+```powershell
+Start-Process .\artifacts\Release\MapView.exe -WorkingDirectory 'C:\path\to\Amnesia' -ArgumentList '"C:\path\to\Amnesia\maps\00_rainy_hall.map"'
+```
+
+It reads `resources.cfg` and `materials.cfg` from the working directory, and writes `mapview.log` and `mapview.cfg` to `Documents/HPL2/`. Like the game, it saves a `.map_cache` file next to the map it loads. Its log warns that it has no loader for game types such as `SwingDoor` or `Script` areas; MapView doesn't load them.
+
 ### Manual testing with the Controller
 
 To exercise the Game Interaction Protocol against a running `Amnesia.exe`, use [amnesia-csharp-controller](https://github.com/amnesia-spelos/amnesia-csharp-controller), an internal development tool cloned next to this repository. It sends every typed line to the game unchanged and prints every received line with a timestamp. It needs the .NET 10 SDK:
