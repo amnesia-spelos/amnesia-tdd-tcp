@@ -148,6 +148,10 @@ _Avoid_: Map load, level session
 The script file with the same name as a map, stored beside it, that the game runs for that map.
 _Avoid_: Level script, map code, hps
 
+**Included Script**:
+A script file whose text a Map Script, or another Included Script, pulls in with `#include`. It is not itself a Map Script.
+_Avoid_: Header, library, module
+
 **Shared Enemy**:
 An enemy that is one threat to every player on a map: one game simulates it, and every other game drives a copy that has no AI and triggers nothing itself. Only Grunts (Brutes included) and Kaernks are Shared Enemies, and only while another player is on the map.
 _Avoid_: Synced enemy, networked enemy, remote enemy
