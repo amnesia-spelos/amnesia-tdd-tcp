@@ -23,6 +23,7 @@
 //----------------------------------------------
 
 #include "LuxBase.h"
+#include "ScreenImageModel.h"
 
 //----------------------------------------------
 
@@ -300,6 +301,33 @@ private:
 
 //----------------------------------------------
 
+// The image ShowScreenImage draws, as Amnesia 1.5 draws it: in a GUI set of its own, in screen pixels, above
+// the HUD. It is not saved, survives map changes, and stops being drawn when the effects are reset on a save load.
+class cLuxEffect_ScreenImage : public iLuxEffect
+{
+public:
+	cLuxEffect_ScreenImage();
+
+	void Start(	const tString &asImageName, float afX, float afY, float afScale, bool abUseRelativeCoordinates,
+				float afDuration, float afFadeIn, float afFadeOut);
+	void HideWithFade(float afFadeOut);
+	void HideImmediately();
+
+	void Update(float afTimeStep);
+	void OnDraw(float afFrameTime);
+	void Reset();
+
+private:
+	void DestroyImage();
+
+	cGuiSet *mpSet;
+	cGuiGfxElement *mpImageGfx;
+	cScreenImagePlacement mPlacement;
+	cScreenImageModel mModel;
+};
+
+//----------------------------------------------
+
 typedef std::list<cLuxVoiceData> tLuxVoiceDataList;
 typedef tLuxVoiceDataList::iterator tLuxVoiceDataListIt;
 
@@ -393,6 +421,7 @@ public:
 	cLuxEffect_RadialBlur *GetRadialBlur(){ return mpRadialBlur;}
 	cLuxEffect_EmotionFlash *GetEmotionFlash(){ return mpEmotionFlash;}
 	cLuxEffect_PlayCommentary *GetPlayCommentary(){ return  mpPlayCommentary;}
+	cLuxEffect_ScreenImage *GetScreenImage(){ return mpScreenImage;}
 
 private:
 	cLuxEffect_Fade *mpFade;
@@ -405,6 +434,7 @@ private:
 	cLuxEffect_RadialBlur *mpRadialBlur;
 	cLuxEffect_EmotionFlash *mpEmotionFlash;
 	cLuxEffect_PlayCommentary *mpPlayCommentary;
+	cLuxEffect_ScreenImage *mpScreenImage;
 
 	std::vector<iLuxEffect*> mvEffects;	
 

@@ -64,6 +64,9 @@ cLuxEffectHandler::cLuxEffectHandler() : iLuxUpdateable("LuxEffectHandler")
 
 	mpPlayCommentary = hplNew( cLuxEffect_PlayCommentary, () );
 	mvEffects.push_back(mpPlayCommentary);
+
+	mpScreenImage = hplNew( cLuxEffect_ScreenImage, () );
+	mvEffects.push_back(mpScreenImage);
 }
 
 //-----------------------------------------------------------------------
@@ -953,6 +956,102 @@ void cLuxEffect_Flash::OnDraw(float afFrameTime)
 {
 	gpBase->mpGameHudSet->DrawGfx(mpWhiteGfx,gpBase->mvHudVirtualStartPos+cVector3f(0,0,3.2f),gpBase->mvHudVirtualSize,cColor(mfAlpha, 1));
 }	
+
+
+//////////////////////////////////////////////////////////////////////////
+// SCREEN IMAGE
+//////////////////////////////////////////////////////////////////////////
+
+//-----------------------------------------------------------------------
+
+cLuxEffect_ScreenImage::cLuxEffect_ScreenImage()
+{
+	// The set has no virtual size, so it is measured in screen pixels. Priority 3 draws it above the HUD.
+	mpSet = gpBase->mpEngine->GetGui()->CreateSet("Effect_ScreenImage", NULL);
+	mpSet->SetRendersBeforePostEffects(false);
+	mpSet->SetDrawMouse(false);
+	mpSet->SetDrawPriority(3);
+	gpBase->mpMapHandler->GetViewport()->AddGuiSet(mpSet);
+
+	mpImageGfx = NULL;
+	mPlacement.mfX = 0;
+	mPlacement.mfY = 0;
+	mPlacement.mfWidth = 0;
+	mPlacement.mfHeight = 0;
+}
+
+//-----------------------------------------------------------------------
+
+void cLuxEffect_ScreenImage::Start(	const tString &asImageName, float afX, float afY, float afScale,
+									bool abUseRelativeCoordinates, float afDuration, float afFadeIn, float afFadeOut)
+{
+	DestroyImage();
+	mpImageGfx = gpBase->mpEngine->GetGui()->CreateGfxTexture(asImageName, eGuiMaterial_Alpha, eTextureType_2D,
+																cColor(1,1), false, true);
+
+	// A missing image still runs its timeline and draws nothing, as in 1.5.
+	cVector2f vImageSize = mpImageGfx ? mpImageGfx->GetImageSize() : cVector2f(0);
+	cVector2f vScreenSize = gpBase->mpEngine->GetGraphics()->GetLowLevel()->GetScreenSizeFloat();
+	mPlacement = cScreenImageModel::Place(	afX, afY, afScale, abUseRelativeCoordinates,
+											vScreenSize.x, vScreenSize.y, vImageSize.x, vImageSize.y);
+
+	mModel.Start(afDuration, afFadeIn, afFadeOut);
+	mbActive = true;
+}
+
+//-----------------------------------------------------------------------
+
+void cLuxEffect_ScreenImage::HideWithFade(float afFadeOut)
+{
+	mModel.HideWithFade(afFadeOut);
+}
+
+//-----------------------------------------------------------------------
+
+void cLuxEffect_ScreenImage::HideImmediately()
+{
+	mbActive = false;
+	DestroyImage();
+}
+
+//-----------------------------------------------------------------------
+
+void cLuxEffect_ScreenImage::Update(float afTimeStep)
+{
+	mModel.Update(afTimeStep);
+	mbActive = mModel.IsActive();
+}
+
+//-----------------------------------------------------------------------
+
+void cLuxEffect_ScreenImage::OnDraw(float afFrameTime)
+{
+	if(mpImageGfx == NULL) return;
+
+	mpSet->DrawGfx(	mpImageGfx,
+					cVector3f(mPlacement.mfX, mPlacement.mfY, gpBase->mvHudVirtualStartPos.z + 10.0f),
+					cVector2f(mPlacement.mfWidth, mPlacement.mfHeight),
+					cColor(1, mModel.GetAlpha()));
+}
+
+//-----------------------------------------------------------------------
+
+void cLuxEffect_ScreenImage::Reset()
+{
+	// 1.5 only stops drawing here (the handler deactivates every effect); the image is kept until replaced.
+}
+
+//-----------------------------------------------------------------------
+
+void cLuxEffect_ScreenImage::DestroyImage()
+{
+	if(mpImageGfx == NULL) return;
+
+	gpBase->mpEngine->GetGui()->DestroyGfx(mpImageGfx);
+	mpImageGfx = NULL;
+}
+
+//-----------------------------------------------------------------------
 
 
 //////////////////////////////////////////////////////////////////////////

@@ -297,6 +297,7 @@
     <ClInclude Include="EnemyCopyModel.h" />
     <ClInclude Include="EnemyPerceptionModel.h" />
     <ClInclude Include="SharedDeathModel.h" />
+    <ClInclude Include="ScreenImageModel.h" />
     <ClInclude Include="LocalInteractionReportModel.h" />
     <ClInclude Include="PeerDrivenEntityModel.h" />
     <ClInclude Include="SharedCallbackModel.h" />

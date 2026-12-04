@@ -453,6 +453,9 @@ void cLuxScriptHandler::InitScriptFunctions()
 
 	AddFunc("void StartEffectFlash(float afFadeIn, float afWhite, float afFadeOut)",(void *)StartEffectFlash);
 	AddFunc("void StartEffectEmotionFlash(string &in asTextCat, string &in asTextEntry, string &in asSound)",(void *)StartEffectEmotionFlash);
+	AddFunc("void ShowScreenImage(string &in asImageName, float afX, float afY, float afScale, bool abUseRelativeCoordinates, float afDuration, float afFadeIn, float afFadeOut)",(void *)ShowScreenImage);
+	AddFunc("void HideScreenImageWithFade(float afFadeOut)",(void *)HideScreenImageWithFade);
+	AddFunc("void HideScreenImageImmediately()",(void *)HideScreenImageImmediately);
 
 	AddFunc("void SetInDarknessEffectsActive(bool abX)",(void *)SetInDarknessEffectsActive);
 
@@ -1184,6 +1187,29 @@ void __stdcall cLuxScriptHandler::StartEffectFlash(float afFadeIn, float afWhite
 void __stdcall cLuxScriptHandler::StartEffectEmotionFlash(string &asTextCat, string &asTextEntry, string &asSound)
 {
 	gpBase->mpEffectHandler->GetEmotionFlash()->Start(asTextCat, asTextEntry, asSound);
+}
+
+//-----------------------------------------------------------------------
+
+void __stdcall cLuxScriptHandler::ShowScreenImage(	string &asImageName, float afX, float afY, float afScale,
+													bool abUseRelativeCoordinates, float afDuration, float afFadeIn, float afFadeOut)
+{
+	gpBase->mpEffectHandler->GetScreenImage()->Start(asImageName, afX, afY, afScale, abUseRelativeCoordinates,
+													afDuration, afFadeIn, afFadeOut);
+}
+
+//-----------------------------------------------------------------------
+
+void __stdcall cLuxScriptHandler::HideScreenImageWithFade(float afFadeOut)
+{
+	gpBase->mpEffectHandler->GetScreenImage()->HideWithFade(afFadeOut);
+}
+
+//-----------------------------------------------------------------------
+
+void __stdcall cLuxScriptHandler::HideScreenImageImmediately()
+{
+	gpBase->mpEffectHandler->GetScreenImage()->HideImmediately();
 }
 
 //-----------------------------------------------------------------------
