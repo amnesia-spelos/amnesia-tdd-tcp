@@ -40,7 +40,12 @@ When changing the TCP protocol, connection lifecycle, command handling, response
 
 `../amnesia-csharp-controller` is an internal development tool, not a consumer. It connects to a running game, sends each typed line unchanged, and prints each received line with a timestamp. See the README section "Manual testing with the Controller" for how to run it.
 
-When a change affects protocol behavior that the automated harnesses cannot fully prove against the real game, give the user a manual verification checklist that uses the Controller. Such behavior includes game adapter hooks, timing, and in-game states such as the main menu, loading, pause, or map changes. For each step, list the exact lines to type and the lines expected back. Legacy `exec:` Commands can trigger game behavior during a check, for example `exec:SetPlayerPos(0, 0, 0)`.
+When a change affects behavior that the automated harnesses cannot fully prove against the real game, verify it in the real game together with the maintainer before closing its issue. Such behavior includes game adapter hooks, Map Script behavior, timing, and in-game states such as the main menu, loading, pause, save loads, or map changes. Split the session:
+
+- You start the game, act as the Controller by connecting to `127.0.0.1:5150` yourself and sending its lines, read the results from the game's `hpl-*.log`, and close the game afterwards, also after a failure.
+- The maintainer acts in the game: moving, opening the menu, saving or loading, and reporting what they see.
+
+Write the checklist before starting: for each step, the maintainer's action, the exact lines you send, and the lines expected back or in the log. Legacy `exec:` Commands trigger game behavior and read state during a check, for example `exec:SetPlayerPos(0, 0, 0)`, or `exec:Print("CHECK " + GetLocalVarFloat("Elapsed") + "\n");` to write a Local Variable to the log. Afterwards, report observed against expected values and post them on the issue. When the maintainer cannot join, give them the checklist instead, written for the Controller. [Real-game sessions](../testing/real-game-sessions.md) covers fixture setup and the pitfalls of timing a check.
 
 For enemy manual verification, use the existing encounter in `../amnesia-multiplayer/resources/custom_stories/mp-test-cs/maps/multiplayer-test.map`. Before writing steps, read the entity names, IDs, positions, and activation/patrol behavior recorded in [amnesia-multiplayer#53](https://github.com/amnesia-spelos/amnesia-multiplayer/issues/53), including its comments, and check the map and Map Script in the sibling repository. Tailor Commands to that fixture; identify any additional setup a check requires explicitly.
 
