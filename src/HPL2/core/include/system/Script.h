@@ -45,7 +45,13 @@ namespace hpl {
 		virtual bool CreateFromFile(const tWString& asFile, tString *apCompileMessages=NULL)=0;
 		
 		virtual int GetFuncHandle(const tString& asFunc)=0;
-		
+
+		/**
+		 * Gets a func in the script by its declaration, for example "void OnUpdate(float)"
+		 * \return the handle, or a negative number if the script has no such func
+		 */
+		virtual int GetFuncHandleByDecl(const tString& asDecl)=0;
+
 		virtual void AddArg(const tString& asArg)=0;
 		
 		/**
@@ -56,6 +62,12 @@ namespace hpl {
 		virtual bool Run(const tString& asFuncLine)=0;
 		
 		virtual bool Run(int alHandle)=0;
+
+		/**
+		 * Runs a func that takes one float, such as one from GetFuncHandleByDecl
+		 * \return true if the func ran to its end, else false
+		 */
+		virtual bool Run(int alHandle, float afArg)=0;
 	};
 };
 #endif // HPL_SCRIPT_H

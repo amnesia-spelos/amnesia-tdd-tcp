@@ -81,6 +81,7 @@ cLuxMap::cLuxMap(const tString& asName, const tString& asMapPath)
 	mlRuntimeCreationDepth = 0;
 
 	mpScript = NULL;
+	mlScriptOnUpdateFunc = -1;
 
 	msLanternLitCallback = "";
 
@@ -191,6 +192,7 @@ bool cLuxMap::LoadFromFile(const tString & asFile, bool abLoadEntities)
 
 			FatalError("Could not load script file '%s'!\n%s", sScriptFile.c_str(), sErrorMess.c_str());
 		}
+		FindScriptOnUpdate();
 	}
 	else
 	{
@@ -382,6 +384,10 @@ void cLuxMap::OnLeave(bool abRunScript)
 
 void cLuxMap::Update(float afTimeStep)
 {
+	// Before timers, so the first update after a load runs OnUpdate before any restored timer
+	if(mpScript && mlScriptOnUpdateFunc >= 0)
+		mpScript->Run(mlScriptOnUpdateFunc, afTimeStep);
+
 	UpdateCheckCommentaryIconActive(afTimeStep);
     UpdateDissolveEntities(afTimeStep);
 	UpdateTimers(afTimeStep);
@@ -419,12 +425,14 @@ bool cLuxMap::RecompileScript(tString *apOutput)
 	if(mpScript)
 		mpEngine->GetResources()->GetScriptManager()->Destroy(mpScript);
 	mpScript = NULL;
+	mlScriptOnUpdateFunc = -1;
 
 	tString sScriptFile = cString::SetFileExt(msFileName,"hps");
 	if(gpBase->mpEngine->GetResources()->GetFileSearcher()->GetFilePath(sScriptFile)!=_W(""))
 	{
 		mpScript = mpEngine->GetResources()->GetScriptManager()->CreateScript(sScriptFile, apOutput);
-		
+		FindScriptOnUpdate();
+
 		return mpScript != NULL;
 	}
 	else
@@ -1380,6 +1388,14 @@ void cLuxMap::UpdateToBeDesotroyedEntities(bool abUseCallbacks)
 
 	mlstToBeDestroyedEntities.clear();
 }
+//-----------------------------------------------------------------------
+
+void cLuxMap::FindScriptOnUpdate()
+{
+	// Looked up once per script build, by the declaration Amnesia 1.5 uses
+	mlScriptOnUpdateFunc = mpScript ? mpScript->GetFuncHandleByDecl("void OnUpdate(float)") : -1;
+}
+
 //-----------------------------------------------------------------------
 
 void cLuxMap::UpdateTimers(float afTimeStep)

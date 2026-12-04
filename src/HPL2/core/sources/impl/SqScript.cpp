@@ -203,6 +203,13 @@ namespace hpl {
 
 	//-----------------------------------------------------------------------
 
+	int cSqScript::GetFuncHandleByDecl(const tString& asDecl)
+	{
+		return mpModule->GetFunctionIdByDecl(asDecl.c_str());
+	}
+
+	//-----------------------------------------------------------------------
+
 	void cSqScript::AddArg(const tString& asArg)
 	{
 
@@ -228,6 +235,17 @@ namespace hpl {
 		mpContext->Execute();
 
 		return true;
+	}
+
+	//-----------------------------------------------------------------------
+
+	bool cSqScript::Run(int alHandle, float afArg)
+	{
+		if(mpContext->Prepare(alHandle)<0) return false;
+
+		mpContext->SetArgFloat(0, afArg);
+
+		return mpContext->Execute() == asEXECUTION_FINISHED;
 	}
 
 	//-----------------------------------------------------------------------

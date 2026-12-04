@@ -210,6 +210,8 @@ private:
 	void UpdateLampLightConnections(float afTimeStep);
 	void UpdateCheckCommentaryIconActive(float afTimeStep);
 
+	void FindScriptOnUpdate();
+
 	tString msName;
 	tString msFileName;
 	tString msMapPath;
@@ -225,6 +227,7 @@ private:
 	iPhysicsWorld *mpPhysicsWorld;
 
 	iScript *mpScript;
+	int mlScriptOnUpdateFunc;
 
 	tString msLanternLitCallback;
 

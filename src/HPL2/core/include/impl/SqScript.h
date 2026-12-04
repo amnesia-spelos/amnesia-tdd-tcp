@@ -36,10 +36,12 @@ namespace hpl {
 		bool CreateFromFile(const tWString& asFileName, tString *apCompileMessages=NULL);
 
 		int GetFuncHandle(const tString& asFunc);
+		int GetFuncHandleByDecl(const tString& asDecl);
 		void AddArg(const tString& asArg);
 
 		bool Run(const tString& asFuncLine);
 		bool Run(int alHandle);
+		bool Run(int alHandle, float afArg);
 
 	private:
 		asIScriptEngine *mpScriptEngine;
