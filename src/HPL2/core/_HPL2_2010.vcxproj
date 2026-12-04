@@ -166,6 +166,7 @@
     <ClInclude Include="include\system\Platform.h" />
     <ClInclude Include="include\system\PreprocessParser.h" />
     <ClInclude Include="include\system\Script.h" />
+    <ClInclude Include="include\system\ScriptIncludes.h" />
     <ClInclude Include="include\system\SerializeClass.h" />
     <ClInclude Include="include\system\SHA1.h" />
     <ClInclude Include="include\system\String.h" />
@@ -498,6 +499,7 @@
     <ClCompile Include="sources\system\PreprocessParser.cpp" />
     <ClCompile Include="sources\system\SerializeClass.cpp" />
     <ClCompile Include="sources\system\SHA1.cpp" />
+    <ClCompile Include="sources\system\ScriptIncludes.cpp" />
     <ClCompile Include="sources\system\String.cpp" />
     <ClCompile Include="sources\system\System.cpp" />
     <ClCompile Include="sources\system\Thread.cpp" />

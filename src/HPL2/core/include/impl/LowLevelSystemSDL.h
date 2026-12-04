@@ -21,6 +21,7 @@
 #define HPL_LOWLEVELSYSTEM_SDL_H
 
 #include "system/LowLevelSystem.h"
+#include "system/ScriptIncludes.h"
 #include <angelscript.h>
 #include <stdio.h>
 
@@ -51,17 +52,26 @@ namespace hpl {
 	class cScriptOutput// : public  asIOutputStream
 	{
 	public:
-		cScriptOutput() : msMessage("") {}
+		cScriptOutput() : msMessage(""), mpExpandedScript(NULL) {}
 		~cScriptOutput(){}
 		
 		void AddMessage(const asSMessageInfo *msg);
+		void AddSourceMessage(const cScriptSourceLine& aSource, int alCol, const tString& asType, const tString& asMessage);
 		void Display();
 		void Clear();
 
 		tString &GetMessage(){ return msMessage;}
 
+		/**
+		 * While set, messages about the "main" script section name the file and line that the
+		 * expanded line came from, so errors in Included Scripts point at the Included Script.
+		 */
+		void SetExpandedScript(const cExpandedScript *apScript){ mpExpandedScript = apScript;}
+		const cExpandedScript* GetExpandedScript(){ return mpExpandedScript;}
+
 	private:
 		tString msMessage;
+		const cExpandedScript *mpExpandedScript;
 	};
 
 	//------------------------------------------------------

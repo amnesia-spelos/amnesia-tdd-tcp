@@ -147,16 +147,36 @@ namespace hpl {
 		}
 		
 		/////////////////////////////////////////
-		// Create module
-		mpModule = mpScriptEngine->GetModule(msModuleName.c_str(), asGM_ALWAYS_CREATE);
-		if(mpModule->AddScriptSection("main", pCharBuffer, lLength)<0)
+		// Expand include lines
+		cExpandedScript expandedScript = ExpandScriptIncludes(asFileName, tString(pCharBuffer, lLength), LoadIncludedScript);
+		hplDeleteArray(pCharBuffer);
+
+		mpScriptOutput->SetExpandedScript(&expandedScript);
+
+		const std::vector<cScriptIncludeError>& vIncludeErrors = expandedScript.GetErrors();
+		for(size_t i=0; i<vIncludeErrors.size(); ++i)
 		{
-			Error("Couldn't add script '%s'!\n",asFileName.c_str());
-			hplDeleteArray(pCharBuffer);
-			return false;
+			mpScriptOutput->AddSourceMessage(vIncludeErrors[i].mIncludeLine, 1, "ERR ", vIncludeErrors[i].GetLogMessage());
 		}
 
-		int lBuildOutput = mpModule->Build();
+		/////////////////////////////////////////
+		// Create module
+		int lBuildOutput = -1;
+		if(vIncludeErrors.empty())
+		{
+			const tString& sText = expandedScript.GetText();
+			mpModule = mpScriptEngine->GetModule(msModuleName.c_str(), asGM_ALWAYS_CREATE);
+			if(mpModule->AddScriptSection("main", sText.c_str(), sText.size())<0)
+			{
+				mpScriptOutput->SetExpandedScript(NULL);
+				Error("Couldn't add script '%s'!\n",asFileName.c_str());
+				return false;
+			}
+
+			lBuildOutput = mpModule->Build();
+		}
+
+		mpScriptOutput->SetExpandedScript(NULL);
 		if(apCompileMessages) *apCompileMessages = mpScriptOutput->GetMessage();
 
 		if(lBuildOutput<0)
@@ -166,13 +186,11 @@ namespace hpl {
 			mpScriptOutput->Display();
 			mpScriptOutput->Clear();
 			Log("------- SCRIPT OUTPUT END ----------------------------\n");
-			
-			hplDeleteArray(pCharBuffer);
+
 			return false;
 		}
 		mpScriptOutput->Clear();
 
-		hplDeleteArray(pCharBuffer);
 		return true;
 	}
 
@@ -217,6 +235,24 @@ namespace hpl {
 	//////////////////////////////////////////////////////////////////////////
 	// PRIVATE METHODS
 	//////////////////////////////////////////////////////////////////////////
+
+	//-----------------------------------------------------------------------
+
+	bool cSqScript::LoadIncludedScript(const tWString& asFileName, tString& asText)
+	{
+		FILE *pFile = cPlatform::OpenFile(asFileName, _W("rb"));
+		if(pFile==NULL) return false;
+
+		fseek(pFile,0,SEEK_END);
+		long lLength = ftell(pFile);
+		rewind(pFile);
+
+		asText.resize(lLength > 0 ? (size_t)lLength : 0);
+		if(asText.empty()==false) asText.resize(fread(&asText[0], 1, asText.size(), pFile));
+
+		fclose(pFile);
+		return true;
+	}
 
 	//-----------------------------------------------------------------------
 

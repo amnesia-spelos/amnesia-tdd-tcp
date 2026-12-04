@@ -361,9 +361,28 @@ namespace hpl {
 		else if( msg->type == asMSGTYPE_INFORMATION ) 
 			type = "INFO";
 
+		if(mpExpandedScript && tString(msg->section) == "main")
+		{
+			AddSourceMessage(mpExpandedScript->GetSourceLine(msg->row), msg->col, type, msg->message);
+			return;
+		}
+
 		sprintf(sMess,"%s (%d, %d) : %s : %s\n", msg->section, msg->row, msg->col, type.c_str(), msg->message);
 
 		msMessage += sMess;
+	}
+
+	//-----------------------------------------------------------------------
+
+	void cScriptOutput::AddSourceMessage(const cScriptSourceLine& aSource, int alCol, const tString& asType, const tString& asMessage)
+	{
+		//The script itself keeps its section name; an Included Script is named by its path
+		tString sSection = "main";
+		if(mpExpandedScript==NULL || aSource.msFile != mpExpandedScript->GetRootFile())
+			sSection = cString::To8Char(aSource.msFile);
+
+		msMessage += sSection + " (" + cString::ToString(aSource.mlLine) + ", " + cString::ToString(alCol) + ") : " +
+						asType + " : " + asMessage + "\n";
 	}
 	//-----------------------------------------------------------------------
 

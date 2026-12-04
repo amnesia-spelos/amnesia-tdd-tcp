@@ -52,6 +52,8 @@ namespace hpl {
 		tString msModuleName;
 
 		char* LoadCharBuffer(const tWString& asFileName, int& alLength);
+
+		static bool LoadIncludedScript(const tWString& asFileName, tString& asText);
 	};
 };
 #endif // HPL_SCRIPT_H

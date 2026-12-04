@@ -102,6 +102,9 @@
     <ClInclude Include="include\system\Script.h">
       <Filter>System</Filter>
     </ClInclude>
+    <ClInclude Include="include\system\ScriptIncludes.h">
+      <Filter>System</Filter>
+    </ClInclude>
     <ClInclude Include="include\system\SerializeClass.h">
       <Filter>System</Filter>
     </ClInclude>
@@ -1093,6 +1096,9 @@
       <Filter>System</Filter>
     </ClCompile>
     <ClCompile Include="sources\system\SHA1.cpp">
+      <Filter>System</Filter>
+    </ClCompile>
+    <ClCompile Include="sources\system\ScriptIncludes.cpp">
       <Filter>System</Filter>
     </ClCompile>
     <ClCompile Include="sources\system\String.cpp">
