@@ -21,7 +21,7 @@ Before handing the game to the maintainer, run the fixture once yourself and clo
 ## Pitfalls
 
 - The engine stops updating while its window lacks input focus, and so do `exec:` lines, which wait until focus returns. Whenever the maintainer switches to the chat, the game pauses. Run a timed sequence as one script: send each line on schedule, and cue the maintainer's actions with distinct beeps, such as `[console]::Beep`.
-- Each `exec:` line can use its own connection. The game greets the connection, then answers `RESPONSE:exec:script executed`.
+- Send lines with `scripts/send-game-lines.ps1`. It opens one Session per call, sends each line, and prints what it receives up to each line's `RESPONSE`. A Session negotiates a Protocol Version only before its first Command, so send a `protocol` line first, in the same call.
 - A Map Script build failure opens a fatal message box, and the process stays open until you stop it.
 - A save made inside a timer callback still contains that timer, which then fires again after loading.
 - Quick-loading reuses the compiled script, so script globals keep their values. To mark state that only a loaded save has, use a Local Variable, for example by setting it just before `AutoSave()` and clearing it just after.

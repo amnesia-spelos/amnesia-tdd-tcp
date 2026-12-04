@@ -42,7 +42,7 @@ When changing the TCP protocol, connection lifecycle, command handling, response
 
 When a change affects behavior that the automated harnesses cannot fully prove against the real game, verify it in the real game together with the maintainer before closing its issue. Such behavior includes game adapter hooks, Map Script behavior, timing, and in-game states such as the main menu, loading, pause, save loads, or map changes. Split the session:
 
-- You start the game, act as the Controller by connecting to `127.0.0.1:5150` yourself and sending its lines, read the results from the game's `hpl-*.log`, and close the game afterwards, also after a failure.
+- You start the game, act as the Controller by sending its lines with `scripts/send-game-lines.ps1`, read the results from the game's `hpl-*.log`, and close the game afterwards, also after a failure.
 - The maintainer acts in the game: moving, opening the menu, saving or loading, and reporting what they see.
 
 Write the checklist before starting: for each step, the maintainer's action, the exact lines you send, and the lines expected back or in the log. Legacy `exec:` Commands trigger game behavior and read state during a check, for example `exec:SetPlayerPos(0, 0, 0)`, or `exec:Print("CHECK " + GetLocalVarFloat("Elapsed") + "\n");` to write a Local Variable to the log. Afterwards, report observed against expected values and post them on the issue. When the maintainer cannot join, give them the checklist instead, written for the Controller. [Real-game sessions](../testing/real-game-sessions.md) covers fixture setup and the pitfalls of timing a check.
