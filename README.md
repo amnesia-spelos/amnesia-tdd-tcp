@@ -29,9 +29,9 @@ From a PowerShell prompt at the repository root, run:
 .\scripts\build-windows.ps1
 ```
 
-The script extracts `src/HPL2/dependencies.zip` when needed, builds the HPL2 static library in Release configuration, and then builds the Amnesia game with the same toolchain. The executable is written to `artifacts/Release/Amnesia.exe`; it is not copied into a Steam installation automatically.
+The script extracts `src/HPL2/dependencies.zip` when needed and builds the Amnesia game in Release configuration. The game project builds the HPL2 static library first through its project reference, so the engine is built once per run. The game precompiles `StdAfx.h`, which pulls in the engine's `hpl.h`, and force-includes it in every game source. Game sources therefore don't need to include it themselves, and editing an engine header rebuilds the precompiled header before the game sources. The executable is written to `artifacts/Release/Amnesia.exe`; it is not copied into a Steam installation automatically.
 
-Builds are incremental. After you add, remove, or reorder a class's data members in a header, run `.\scripts\build-windows.ps1 -Rebuild`. Otherwise objects compiled against the old layout can stay in the build, and the game crashes at runtime even though the build succeeds.
+Builds are incremental. After you add, remove, or reorder a class's data members in a header, run `.\scripts\build-windows.ps1 -Rebuild`. Otherwise objects compiled against the old layout can stay in the build, and the game crashes at runtime even though the build succeeds. A rebuild compiles the engine and the game from scratch and takes about a minute; an incremental build after editing one game source takes a few seconds.
 
 To run every test script and list any that fail, run `.\scripts\build-windows.ps1` first, then:
 

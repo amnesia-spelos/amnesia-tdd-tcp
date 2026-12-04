@@ -23,7 +23,8 @@ if ($Rebuild) {
     $commonArguments += '/t:Rebuild'
 }
 
-Invoke-MSBuildProject -MSBuild $msbuild -ProjectPath (Join-Path $repositoryRoot 'src\HPL2\core\_HPL2_2010.vcxproj') -Description 'HPL2 (Release|Win32)' -CommonArguments $commonArguments
-Invoke-MSBuildProject -MSBuild $msbuild -ProjectPath (Join-Path $repositoryRoot 'src\amnesia\src\game\Lux.vcxproj') -Description 'Amnesia (Release|Win32)' -CommonArguments $commonArguments
+# Lux.vcxproj builds HPL2 through its project reference. A separate HPL2 step would make -Rebuild
+# compile the engine twice, because Rebuild on Lux also rebuilds its references.
+Invoke-MSBuildProject -MSBuild $msbuild -ProjectPath (Join-Path $repositoryRoot 'src\amnesia\src\game\Lux.vcxproj') -Description 'HPL2 and Amnesia (Release|Win32)' -CommonArguments $commonArguments
 
 Write-Host "Build complete: $(Join-Path $repositoryRoot 'artifacts\Release\Amnesia.exe')"
