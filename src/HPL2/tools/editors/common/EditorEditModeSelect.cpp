@@ -381,6 +381,7 @@ void cEditorEditModeSelect::OnEditorUpdate(float afTimeStep)
 
 void cEditorEditModeSelect::OnViewportMouseDown(int alButtons)
 {
+	if((alButtons&eGuiMouseButton_Right) && CancelCurrentPick()) return;
 	if((alButtons&eGuiMouseButton_Left)==0)
 		return;
 

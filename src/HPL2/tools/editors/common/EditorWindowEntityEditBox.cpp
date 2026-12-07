@@ -27,11 +27,135 @@
 #include "EditorActionSelection.h"
 #include "EditorActionEntity.h"
 #include "EditorHelper.h"
+#include "EditorWindowViewport.h"
+#include "EntityWrapperLight.h"
 
 #include <algorithm>
 
 
 //----------------------------------------------------------------------------
+
+// Copy absolute properties rather than selection deltas: preserve every stored bit,
+// and capture the destination ID so redo never depends on the current selection.
+class cEditorActionCopyTransform : public cEditorActionCompoundAction
+{
+public:
+	cEditorActionCopyTransform(cEditorSelection* apSelection) : cEditorActionCompoundAction("Copy transform"), mpSelection(apSelection) {}
+	void Do() { cEditorActionCompoundAction::Do(); RefreshSelection(); }
+	void Undo() { cEditorActionCompoundAction::Undo(); RefreshSelection(); }
+private:
+	void RefreshSelection()
+	{
+		mpSelection->UpdateCenter();
+		if(mpSelection->GetNumEntities()==1)
+			mpSelection->SetCenterRotation(mpSelection->GetEntities().front()->GetRotation());
+		mpSelection->UpdateReferenceTransforms();
+	}
+	cEditorSelection* mpSelection;
+};
+
+enum eTransformCopyOperation
+{
+	eTransformCopy_Position,
+	eTransformCopy_Rotation,
+	eTransformCopy_Both
+};
+
+static bool HasEditableRotation(iEntityWrapper* apEntity)
+{
+	if(!apEntity->CanRotate() || apEntity->GetTypeID()==eEditorEntityType_Sound) return false;
+	iEntityWrapperLight* pLight = dynamic_cast<iEntityWrapperLight*>(apEntity);
+	return pLight==NULL || pLight->GetLightType()!=eEditorEntityLightType_Box;
+}
+
+static bool CanCopyTransform(iEntityWrapper* apEntity, int alOperation)
+{
+	return (alOperation==eTransformCopy_Rotation || apEntity->CanTranslate()) &&
+		(alOperation==eTransformCopy_Position || HasEditableRotation(apEntity));
+}
+
+class cEntitySelectorTransformCopy : public cEntitySelectorHighlighter
+{
+public:
+	cEntitySelectorTransformCopy(cEditorEditModeSelect* apMode, int alDestination) : cEntitySelectorHighlighter(apMode), mlDestination(alDestination), mlOperation(-1) {}
+	int GetOperation() { return mlOperation; }
+	void Start(int alOperation)
+	{
+		if(mlOperation==alOperation && mpEditMode->GetCurrentEntitySelector()==this) { Cancel(); return; }
+		mlOperation=alOperation;
+		mpEntityUnderPointer=NULL;
+		mpEditMode->SetCurrentEntitySelector(this);
+	}
+	bool Cancel()
+	{
+		if(mpEditMode->GetCurrentEntitySelector()!=this) return false;
+		mpEditMode->SetCurrentEntitySelector(NULL);
+		return true;
+	}
+	void OnSetCurrent(bool abX)
+	{
+		mpEditMode->SetAllowTransform(!abX);
+		if(!abX) { mlOperation=-1; mpEntityUnderPointer=NULL; }
+	}
+	void OnEditorUpdate() { RefreshPick(); }
+	bool OnViewportMouseDown() { RefreshPick(); return true; }
+	bool OnViewportMouseUp()
+	{
+		RefreshPick(); // A click can arrive before any hover update.
+		if(mlOperation<0 || mpEntityUnderPointer==NULL) return true;
+		iEntityWrapper* pDestination=mpEditMode->GetEditorWorld()->GetEntity(mlDestination);
+		cEditorActionCopyTransform* pAction=hplNew(cEditorActionCopyTransform,(mpEditMode->GetEditor()->GetSelection()));
+		if(mlOperation!=eTransformCopy_Rotation && pDestination->GetPosition()!=mpEntityUnderPointer->GetPosition())
+			pAction->AddAction(pDestination->CreateSetPropertyActionVector3f(eObjVec3f_Position,mpEntityUnderPointer->GetPosition()));
+		if(mlOperation!=eTransformCopy_Position && pDestination->GetRotation()!=mpEntityUnderPointer->GetRotation())
+			pAction->AddAction(pDestination->CreateSetPropertyActionVector3f(eObjVec3f_Rotation,mpEntityUnderPointer->GetRotation()));
+		Cancel();
+		if(pAction->IsEmpty()) { hplDelete(pAction); }
+		else mpEditMode->GetEditor()->AddAction(pAction);
+		return true;
+	}
+	tWString GetInstruction()
+	{
+		if(mlOperation<0) return _W("");
+		tWString sText = mlOperation==eTransformCopy_Position ? _W("Pick object: copy position") :
+			(mlOperation==eTransformCopy_Rotation ? _W("Pick object: copy rotation") : _W("Pick object: copy both"));
+		sText += _W("\nEsc / right-click cancels");
+		if(mpEntityUnderPointer) sText += _W("\n") + cString::To16Char(mpEntityUnderPointer->GetName());
+		return sText;
+	}
+private:
+	bool IsEligible(iEntityWrapper* apEntity)
+	{
+		return CanCopyTransform(apEntity,mlOperation);
+	}
+	void RefreshPick()
+	{
+		mpEntityUnderPointer=NULL;
+		cEditorSelection* pSelection=mpEditMode->GetEditor()->GetSelection();
+		iEntityWrapper* pDestination=mpEditMode->GetEditorWorld()->GetEntity(mlDestination);
+		if(mlOperation<0 || pDestination==NULL || pSelection->GetNumEntities()!=1 || !pSelection->HasEntity(mlDestination) || !IsEligible(pDestination))
+		{ Cancel(); return; }
+		cEditorWindowViewport* pViewport=mpEditMode->GetEditor()->GetFocusedViewport();
+		if(pViewport==NULL) return;
+		cEntityPicker* pPicker=mpEditMode->GetEditorWorld()->GetPicker();
+		// Use the normal filter, including its compound and visibility semantics.
+		mpEditMode->GetFilter()->SetViewport(pViewport);
+		pPicker->SetPickFilter(mpEditMode->GetFilter());
+		mpRay->SetViewport(pViewport);
+		pPicker->SetPickMethod(mpRay);
+		pPicker->Update();
+		for(int i=0;i<pPicker->GetNumPicks();++i)
+		{
+			iEntityWrapper* pEntity=pPicker->GetPick(i)->mpEntity;
+			if(!IsEligible(pEntity)) continue;
+			if(pEntity==pDestination) break;
+			mpEntityUnderPointer=pEntity;
+			break;
+		}
+	}
+	int mlDestination;
+	int mlOperation;
+};
 
 int cEditorWindowEntityEditBox::mLastEditedType = -1;
 int cEditorWindowEntityEditBox::mCurrentEditedType = -1;
@@ -58,10 +182,20 @@ cEditorWindowEntityEditBox::cEditorWindowEntityEditBox(cEditorEditModeSelect* ap
 	mpInpRotation = NULL;
 
 	mpChildHighlighter = NULL;
+	mpTransformCopy = NULL;
+	mpTransformCopyInstruction = NULL;
+	mpTransformCopyCrosshair = NULL;
+	for(int i=0;i<3;++i) mvTransformCopyButtons[i] = NULL;
 }
 
 cEditorWindowEntityEditBox::~cEditorWindowEntityEditBox()
 {
+	if(mpTransformCopy)
+	{
+		mpTransformCopy->Cancel();
+		hplDelete(mpTransformCopy);
+	}
+	if(mpTransformCopyCrosshair) mpSet->GetGui()->DestroyGfx(mpTransformCopyCrosshair);
 	if(mpChildHighlighter)
 	{
 		hplDelete(mpChildHighlighter);
@@ -112,6 +246,56 @@ void cEditorWindowEntityEditBox::SetUpGeneralTab()
 
 //----------------------------------------------------------------------------
 
+void cEditorWindowEntityEditBox::AddTransformCopyButton(iEditorInput* apInput, int alOperation)
+{
+	// Give the header its own button-height row before the XYZ fields.
+	// Both shares Rotation's row, so only adjust each input once.
+	if(alOperation!=eTransformCopy_Both)
+	{
+		tWidgetList& lstChildren=apInput->GetHandle()->GetChildren();
+		for(tWidgetListIt it=lstChildren.begin();it!=lstChildren.end();++it)
+		{
+			cVector3f vPos=(*it)->GetLocalPosition();
+			vPos.y += vPos.y==0 ? 6.0f : 14.0f;
+			(*it)->SetPosition(vPos);
+		}
+	}
+	if(mpTransformCopy==NULL) mpTransformCopy=hplNew(cEntitySelectorTransformCopy,(mpEditMode,mpEntity->GetID()));
+	cWidgetButton* pButton=mpSet->CreateWidgetButton(cVector3f(alOperation==eTransformCopy_Both ? 103.0f : 77.0f,0,0.2f),
+		cVector2f(alOperation==eTransformCopy_Both ? 42.0f : 20.0f,24),
+		alOperation==eTransformCopy_Both ? _W("Both") : _W(""),apInput->GetHandle());
+	if(alOperation!=eTransformCopy_Both)
+	{
+		if(mpTransformCopyCrosshair==NULL)
+			mpTransformCopyCrosshair=mpSet->GetGui()->CreateGfxFilledRect(cColor(1,1),eGuiMaterial_Alpha);
+		pButton->AddCallback(eGuiMessage_OnDraw,this,kGuiCallback(TransformCopy_OnDraw));
+	}
+	pButton->SetToggleable(true);
+	pButton->SetUserValue(alOperation);
+	pButton->SetToolTip(alOperation==eTransformCopy_Position ? _W("Copy position from an object in the viewport") :
+		(alOperation==eTransformCopy_Rotation ? _W("Copy rotation from an object in the viewport") : _W("Copy position and rotation from an object in the viewport")));
+	pButton->AddCallback(eGuiMessage_ButtonPressed,this,kGuiCallback(TransformCopy_OnPressed));
+	mvTransformCopyButtons[alOperation]=pButton;
+}
+
+bool cEditorWindowEntityEditBox::TransformCopy_OnDraw(iWidget* apWidget, const cGuiMessageData& aData)
+{
+	cVector3f vCenter=apWidget->GetGlobalPosition()+cVector3f(10,12,0.1f);
+	const cVector2f vOffsets[6]={cVector2f(-6,0),cVector2f(0,-6),cVector2f(-3,-3),cVector2f(-3,3),cVector2f(-3,-3),cVector2f(3,-3)};
+	const cVector2f vSizes[6]={cVector2f(13,1),cVector2f(1,13),cVector2f(7,1),cVector2f(7,1),cVector2f(1,7),cVector2f(1,7)};
+	for(int i=0;i<6;++i)
+		mpSet->DrawGfx(mpTransformCopyCrosshair,vCenter+cVector3f(vOffsets[i].x,vOffsets[i].y,0),vSizes[i],apWidget->IsEnabled() ? cColor(0,1) : cColor(0.5f,1));
+	return true;
+}
+kGuiCallbackDeclaredFuncEnd(cEditorWindowEntityEditBox,TransformCopy_OnDraw);
+
+bool cEditorWindowEntityEditBox::TransformCopy_OnPressed(iWidget* apWidget, const cGuiMessageData& aData)
+{
+	mpTransformCopy->Start(apWidget->GetUserValue());
+	return true;
+}
+kGuiCallbackDeclaredFuncEnd(cEditorWindowEntityEditBox,TransformCopy_OnPressed);
+
 void cEditorWindowEntityEditBox::AddPropertyName(cWidgetTab* apParentTab)
 {
 	mpInpName = CreateInputString(0, _W("Name"),"", apParentTab, 140);
@@ -131,6 +315,7 @@ void cEditorWindowEntityEditBox::AddPropertyPosition(cWidgetTab* apParentTab)
 									eEditorInputLayoutStyle_ColumnLabelOnTop, mpEditor->GetGrid()->GetSnapSeparation());
 	mpInpPosition->SetDecimals(3);
 	mpInpPosition->SetCanEdit(mpEntity->CanTranslate());
+	AddTransformCopyButton(mpInpPosition, eTransformCopy_Position);
 }
 
 //----------------------------------------------------------------------------
@@ -147,6 +332,8 @@ void cEditorWindowEntityEditBox::AddPropertyRotation(cWidgetTab* apParentTab)
 									cMath::ToDeg(cEditorSelection::GetRotateSnap()));
 	mpInpRotation->SetDecimals(3);
 	mpInpRotation->SetCanEdit(mpEntity->CanRotate());
+	AddTransformCopyButton(mpInpRotation, eTransformCopy_Rotation);
+	if(mpInpPosition) AddTransformCopyButton(mpInpRotation, eTransformCopy_Both);
 }
 
 //----------------------------------------------------------------------------
@@ -293,6 +480,9 @@ void cEditorWindowEntityEditBox::OnInitLayout()
 	mpTabs = mpSet->CreateWidgetTabFrame(cVector3f(5,10,0.1f),cVector2f(190,600),_W(""), mpBGFrame);
 
 	Create();
+	mpTransformCopyInstruction = mpSet->CreateWidgetLabel(cVector3f(10,540,1), cVector2f(180,65), _W(""), mpBGFrame);
+	mpTransformCopyInstruction->SetWordWrap(true);
+	mpTransformCopyInstruction->SetVisible(false);
 }
 
 //----------------------------------------------------------------------------
@@ -300,6 +490,25 @@ void cEditorWindowEntityEditBox::OnInitLayout()
 void cEditorWindowEntityEditBox::OnUpdate(float afTimeStep)
 {
 	if(mpEntity==NULL)return;
+	for(int i=0;i<3;++i)
+	{
+		if(mvTransformCopyButtons[i])
+		{
+			bool bEnabled = CanCopyTransform(mpEntity,i);
+			mvTransformCopyButtons[i]->SetEnabled(bEnabled);
+			mvTransformCopyButtons[i]->SetPressed(mpTransformCopy && mpTransformCopy->GetOperation()==i, false);
+		}
+	}
+	if(mpTransformCopyInstruction)
+	{
+		bool bPicking=mpTransformCopy && mpTransformCopy->GetOperation()>=0;
+		mpTransformCopyInstruction->SetVisible(bPicking);
+		mpTransformCopyInstruction->SetText(bPicking ? mpTransformCopy->GetInstruction() : _W(""));
+		mpTransformCopyInstruction->SetToolTip(mpTransformCopyInstruction->GetText());
+		// Reserve a footer while picking; tab contents remain accessible by scrolling.
+		cVector2f vTabSize(190,bPicking ? 520.0f : 600.0f);
+		if(mpTabs->GetSize()!=vTabSize) mpTabs->SetSize(vTabSize);
+	}
 
 	if(mpInpName)
 		mpInpName->SetValue(cString::To16Char(mpEntity->GetName()),false);
@@ -344,6 +553,7 @@ void cEditorWindowEntityEditBox::OnSetActive(bool abX)
 	}
 	else
 	{
+		if(mpTransformCopy) mpTransformCopy->Cancel();
 		mLastEditedType = mCurrentEditedType;
 		mlLastTabOpened = mpTabs?mpTabs->GetTabOnTopIndex():-1;
 	}

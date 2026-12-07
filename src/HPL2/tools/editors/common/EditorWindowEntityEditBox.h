@@ -31,6 +31,8 @@ using namespace hpl;
 
 //------------------------------------------------------------------------------
 
+class cEntitySelectorTransformCopy;
+
 class iEntityWrapper;
 class iEntityWrapperCustomVarEntity;
 
@@ -62,6 +64,11 @@ protected:
 	void AddPropertyScale(cWidgetTab* apParentTab);
 	void AddPropertyRotation(cWidgetTab* apParentTab);
 	void AddPropertyActive(cWidgetTab* apParentTab);
+	void AddTransformCopyButton(iEditorInput* apInput, int alOperation);
+	bool TransformCopy_OnPressed(iWidget* apWidget, const cGuiMessageData& aData);
+	kGuiCallbackDeclarationEnd(TransformCopy_OnPressed);
+	bool TransformCopy_OnDraw(iWidget* apWidget, const cGuiMessageData& aData);
+	kGuiCallbackDeclarationEnd(TransformCopy_OnDraw);
 
 	void AddPropertySetAttachments(cWidgetTab* apParentTab);
 
@@ -90,6 +97,11 @@ protected:
 	cEditorInputVec3* mpInpPosition;
 	cEditorInputVec3* mpInpScale;
 	cEditorInputVec3* mpInpRotation;
+
+	cEntitySelectorTransformCopy* mpTransformCopy;
+	cWidgetButton* mvTransformCopyButtons[3];
+	cWidgetLabel* mpTransformCopyInstruction;
+	cGuiGfxElement* mpTransformCopyCrosshair;
 
 	//Attachments
 	std::vector<cWidgetButton*> mvBAttachFilters;

@@ -95,6 +95,7 @@ public:
 	virtual void OnSetCurrent(bool abX) {}
 
 	virtual void Reset() {}
+	virtual bool Cancel() { return false; }
 
 protected:
 	cUIPickMethodRay* mpRay;
@@ -166,6 +167,7 @@ public:
 	// Entity Selector management
 	void SetCurrentEntitySelector(iEntitySelector* apSelector);
 	iEntitySelector* GetCurrentEntitySelector() { return mpCurrentSelector; }
+	bool CancelCurrentPick() { return mpCurrentSelector && mpCurrentSelector->Cancel(); }
 	
 	void SetAllowTransform(bool abX) { mbAllowTransform = abX; }
 

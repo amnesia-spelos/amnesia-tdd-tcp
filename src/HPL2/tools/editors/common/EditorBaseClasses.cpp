@@ -30,6 +30,7 @@
 #include "EditorWindowEditModeSidebar.h"
 
 #include "EditorEditMode.h"
+#include "EditorEditModeSelect.h"
 
 #include "EditorThumbnailBuilder.h"
 #include "EditorActionHandler.h"
@@ -1610,7 +1611,11 @@ void iEditorBase::AppGotInputFocus()
 bool iEditorBase::EscapeKeyHandlerCallback(iWidget* apWidget, const cGuiMessageData& aData)
 {
 	if(aData.mKeyPress.mKey==eKey_Escape && aData.mKeyPress.mlModifier==0)
+	{
+		cEditorEditModeSelect* pSelect = dynamic_cast<cEditorEditModeSelect*>(mpCurrentEditMode);
+		if(pSelect && pSelect->CancelCurrentPick()) return true;
 		Command_Exit();
+	}
 
 	return true;
 }
