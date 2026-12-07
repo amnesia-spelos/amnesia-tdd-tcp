@@ -1,3 +1,7 @@
+## Git commits
+
+Every commit an agent creates includes a `Co-authored-by:` trailer naming that agent, such as Claude or Codex, in the form its vendor documents (for Claude: `Co-authored-by: Claude <noreply@anthropic.com>`).
+
 ## Testing
 
 At the end of a change, run `scripts/build-windows.ps1`, then `scripts/test-all.ps1`. `test-all.ps1` runs every `scripts/test-*.ps1` and exits non-zero if any fail.
