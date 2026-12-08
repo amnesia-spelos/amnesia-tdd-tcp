@@ -26,6 +26,8 @@
 
 #include "EngineEntity.h"
 
+#include <cmath>
+
 
 //---------------------------------------------------------------------------
 
@@ -409,6 +411,58 @@ void cEntityWrapperPrimitivePlane::SetEndCorner(const cVector3f& avX)
 ////////////////////////////////////////////////////////////////////
 
 //------------------------------------------------------------------------
+
+//------------------------------------------------------------------------
+
+bool cEntityWrapperPrimitivePlane::GetFlipTransform(cVector3f& avPosition, cVector3f& avRotation)
+{
+	// The generated mesh starts at zero and uses unit positive in-plane edges.
+	// Reject malformed legacy corners rather than interpreting a different mesh.
+	int lNormal = -1;
+	for(int i=0;i<3;++i)
+	{
+		if(!std::isfinite(mvStartCorner.v[i]) || !std::isfinite(mvEndCorner.v[i]) ||
+		   !std::isfinite(mvScale.v[i]) || !std::isfinite(mvPosition.v[i]) ||
+		   !std::isfinite(mvRotation.v[i]) || mvStartCorner.v[i]!=0 || mvScale.v[i]<=0)
+			return false;
+		if(mvEndCorner.v[i]==0)
+		{
+			if(lNormal!=-1) return false;
+			lNormal=i;
+		}
+		else if(mvEndCorner.v[i]<kEpsilonf || mvScale.v[i]<kEpsilonf) return false;
+	}
+	if(lNormal<0 || lNormal!=mlNormalAxisIndex || mpEngineEntity==NULL) return false;
+
+	// Turn about the first local in-plane axis, reversing the other edge.
+	int lTurnAxis = lNormal==0 ? 1 : 0;
+	int lReverseAxis = 3-lNormal-lTurnAxis;
+	cMatrixf mtxRotation = cMath::MatrixRotate(mvRotation, eEulerRotationOrder_XYZ);
+	cMatrixf mtxTurn = cMatrixf::Identity;
+	for(int i=0;i<3;++i) if(i!=lTurnAxis) mtxTurn.m[i][i]=-1;
+	cMatrixf mtxFlipped = cMath::MatrixMul(mtxRotation, mtxTurn);
+	cVector3f vOffset(0);
+	vOffset.v[lReverseAxis]=mvScale.v[lReverseAxis];
+	avPosition=mvPosition+cMath::MatrixMul3x3(mtxRotation, vOffset);
+
+	// XYZ is Rz*Ry*Rx. Use an explicit singular branch: the general engine
+	// conversion loses the coupled X/Z angle at vertical orientations.
+	float fCosY=sqrt(mtxFlipped.m[0][0]*mtxFlipped.m[0][0]+mtxFlipped.m[1][0]*mtxFlipped.m[1][0]);
+	avRotation.y=atan2(-mtxFlipped.m[2][0], fCosY);
+	if(fCosY>0.000001f)
+	{
+		avRotation.x=atan2(mtxFlipped.m[2][1], mtxFlipped.m[2][2]);
+		avRotation.z=atan2(mtxFlipped.m[1][0], mtxFlipped.m[0][0]);
+	}
+	else
+	{
+		avRotation.x=0;
+		avRotation.z=atan2(-mtxFlipped.m[0][1], mtxFlipped.m[1][1]);
+	}
+	for(int i=0;i<3;++i)
+		if(!std::isfinite(avPosition.v[i]) || !std::isfinite(avRotation.v[i])) return false;
+	return true;
+}
 
 int cEntityWrapperPrimitivePlane::ComputeNormalAxisIndex()
 {

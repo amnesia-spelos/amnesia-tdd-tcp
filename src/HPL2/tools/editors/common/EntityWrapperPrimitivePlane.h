@@ -118,6 +118,9 @@ public:
 	const tVector2fVec& GetUVCorners() { return mvUVCorners; }
 	int GetNormalAxisIndex() { return mlNormalAxisIndex; }
 
+	// Returns the compensated absolute transform without mutating the plane.
+	bool GetFlipTransform(cVector3f& avPosition, cVector3f& avRotation);
+
 	void SetAbsScale(const cVector3f& avScale, int alAxis=-1);
 
 protected:

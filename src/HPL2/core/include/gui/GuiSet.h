@@ -136,12 +136,17 @@ namespace hpl {
 		bool IsEnabled() { return mbEnabled; }
 		void SetEnabled(bool abX) { mbEnabled = abX; }
 
+		// Opt out for editing commands that must not run while entering text.
+		void SetAllowTextInput(bool abX) { mbAllowTextInput=abX; }
+		bool GetAllowTextInput() { return mbAllowTextInput; }
+
 		bool ProcessKeyPress(const cKeyPress& aKey);
 		bool Exec();
 
 		tString ToString();
 	protected:
 		bool mbEnabled;
+		bool mbAllowTextInput;
 		bool mbBypassVisibility;
 		bool mbBypassEnabled;
 
@@ -528,7 +533,7 @@ namespace hpl {
 		bool DrawFocus(iWidget* apWidget, const cGuiMessageData& aData);
 		kGuiCallbackDeclarationEnd(DrawFocus);
 
-		bool ExecShortcut(const cKeyPress& aKeyPress);
+		bool ExecShortcut(const cKeyPress& aKeyPress, iWidget* apOriginalFocus);
 
 		void UpdateToolTip(float afTimeStep);
 

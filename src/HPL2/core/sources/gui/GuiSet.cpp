@@ -189,6 +189,7 @@ namespace hpl {
 	cGuiGlobalShortcut::cGuiGlobalShortcut(int alKeyModifiers, eKey aKey, iWidget* apWidget, eGuiMessage aMessage, bool abBypassVisibility, bool abBypassEnabled)
 	{
 		mbEnabled = true;
+		mbAllowTextInput = true;
 		mbBypassVisibility = abBypassVisibility;
 		mbBypassEnabled = abBypassEnabled;
 
@@ -2145,7 +2146,7 @@ namespace hpl {
 			iWidget* pFocusedWidget = mpFocusedWidget;
 			SetFocusedWidget(NULL);
 
-			bRet = ExecShortcut(tData.mKeyPress);
+			bRet = ExecShortcut(tData.mKeyPress, pFocusedWidget);
 
 			// Restore focus if shortcut did not set own
 			if(mpFocusedWidget==NULL)
@@ -2489,13 +2490,15 @@ namespace hpl {
 
 	//-----------------------------------------------------------------------
 
-	bool cGuiSet::ExecShortcut(const cKeyPress& aKeyPress)
+	bool cGuiSet::ExecShortcut(const cKeyPress& aKeyPress, iWidget* apOriginalFocus)
 	{
 		bool bRet = false;
 		tShortcutListIt it = mlstShortcuts.begin();
 		for(;it!=mlstShortcuts.end();++it)
 		{
 			cGuiGlobalShortcut* pShortcut = *it;
+			if(!pShortcut->GetAllowTextInput() && apOriginalFocus &&
+			   apOriginalFocus->GetType()==eWidgetType_TextBox) continue;
 			bRet = pShortcut->ProcessKeyPress(aKeyPress);
 			if(bRet)
 				break;

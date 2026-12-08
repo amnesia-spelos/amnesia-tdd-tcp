@@ -55,6 +55,7 @@ using namespace hpl;
 #include "../common/EditorSelection.h"
 
 #include "../common/EntityWrapper.h"
+#include "../common/EntityWrapperPrimitivePlane.h"
 #include "../common/EntityWrapperCompoundObject.h"
 #include "../common/EditorActionCompoundObject.h"
 #include "../common/EditorHelper.h"
@@ -70,6 +71,35 @@ using namespace hpl;
 
 #include <algorithm>
 
+
+// Record identity and both transforms so undo/redo never use the current selection.
+class cLevelEditorActionFlipPlane : public iEditorActionWorldModifier
+{
+public:
+	cLevelEditorActionFlipPlane(iEditorWorld* apWorld, cEditorSelection* apSelection,
+		cEntityWrapperPrimitivePlane* apPlane, const cVector3f& avPosition, const cVector3f& avRotation)
+		: iEditorActionWorldModifier("Flip Plane", apWorld), mpSelection(apSelection), mlID(apPlane->GetID()),
+		mvOldPosition(apPlane->GetPosition()), mvOldRotation(apPlane->GetRotation()),
+		mvNewPosition(avPosition), mvNewRotation(avRotation) {}
+	void DoModify() { Apply(mvNewPosition, mvNewRotation); }
+	void UndoModify() { Apply(mvOldPosition, mvOldRotation); }
+private:
+	void Apply(const cVector3f& avPosition, const cVector3f& avRotation)
+	{
+		iEntityWrapper* pEntity=mpEditorWorld->GetEntity(mlID);
+		if(pEntity==NULL) return;
+		pEntity->SetAbsPosition(avPosition);
+		pEntity->SetAbsRotation(avRotation);
+		pEntity->UpdateEntity();
+		mpSelection->UpdateCenter();
+		if(mpSelection->GetNumEntities()==1)
+			mpSelection->SetCenterRotation(mpSelection->GetEntities().front()->GetRotation());
+		mpSelection->UpdateReferenceTransforms();
+	}
+	cEditorSelection* mpSelection;
+	int mlID;
+	cVector3f mvOldPosition, mvOldRotation, mvNewPosition, mvNewRotation;
+};
 
 unsigned int cLevelEditorGroup::mlGroupCounter = 1;
 
@@ -264,6 +294,13 @@ bool cLevelEditor::MainMenu_ItemClick(iWidget* apWidget, const cGuiMessageData& 
 			AddAction(pEditMode->CreateDeleteEntitiesAction(lstEntityIDs));
 		else if(apWidget==mpMainMenuClone)
 			AddAction(pEditMode->CreateCloneEntitiesAction(lstEntityIDs));
+		else if(apWidget==mpMainMenuFlipPlane && CanFlipPlane())
+		{
+			cEntityWrapperPrimitivePlane* pPlane=(cEntityWrapperPrimitivePlane*)mpSelection->GetEntities().front();
+			cVector3f vPosition, vRotation;
+			if(pPlane->GetFlipTransform(vPosition, vRotation))
+				AddAction(hplNew(cLevelEditorActionFlipPlane,(mpEditorWorld,mpSelection,pPlane,vPosition,vRotation)));
+		}
 		else if(apWidget==mpMainMenuCompound)
 		{
 			if(mpSelection->GetNumEntities()==1 && mpSelection->GetEntities().front()->GetTypeID()==eEditorEntityType_Compound)
@@ -497,6 +534,18 @@ void cLevelEditor::SaveEditorSession(iXmlDocument* apDoc, cXmlElement** apElemen
 
 //--------------------------------------------------------------------
 
+bool cLevelEditor::CanFlipPlane()
+{
+	if(mpCurrentEditMode!=GetEditMode("Select") || mpSelection->GetNumEntities()!=1) return false;
+	iWidget* pAttention=mpSet->GetAttentionWidget();
+	if(pAttention && !mpMainMenuFlipPlane->IsConnectedTo(pAttention)) return false;
+	iEntityWrapper* pEntity=mpSelection->GetEntities().front();
+	cEntityWrapperPrimitivePlane* pPlane=dynamic_cast<cEntityWrapperPrimitivePlane*>(pEntity);
+	if(pPlane==NULL || pPlane->GetCompoundObject()!=NULL) return false;
+	cVector3f vPosition, vRotation;
+	return pPlane->GetFlipTransform(vPosition, vRotation);
+}
+
 void cLevelEditor::UpdateEditMenu()
 {
 	mpMainMenuUndo->SetEnabled( !mpActionHandler->IsDoneActionsListEmpty());
@@ -507,6 +556,7 @@ void cLevelEditor::UpdateEditMenu()
 	mpMainMenuDelete->SetEnabled(bHasSelectedObjects && mpSelection->IsDeletable());
 	mpMainMenuClone->SetEnabled(bHasSelectedObjects && mpSelection->IsCloneable());
 	mpMainMenuCompound->SetEnabled(mpSelection->GetNumEntities()>0);
+	mpMainMenuFlipPlane->SetEnabled(CanFlipPlane());
 
 	tWString sMapScript = GetMapScriptFilename();
 	mpMainMenuScriptView->SetEnabled(sMapScript!=_W("") && cPlatform::FileExists(sMapScript));
@@ -983,6 +1033,10 @@ cWidgetMainMenu* cLevelEditor::CreateMainMenu()
 	mpMainMenuClone->AddCallback(eGuiMessage_ButtonPressed,this,kGuiCallback(MainMenu_ItemClick));
 	mpMainMenuClone->AddShortcut(eKeyModifier_Ctrl, eKey_D);
 	// Create/Destroy compound
+	mpMainMenuFlipPlane = pItem->AddMenuItem(_W("Flip Plane"));
+	mpMainMenuFlipPlane->AddCallback(eGuiMessage_ButtonPressed,this,kGuiCallback(MainMenu_ItemClick));
+	mpMainMenuFlipPlane->AddShortcut(eKeyModifier_Ctrl | eKeyModifier_Shift, eKey_F)->SetAllowTextInput(false);
+
 	mpMainMenuCompound = pItem->AddMenuItem(_W("Create/Destroy Compound object"));
 	mpMainMenuCompound->AddCallback(eGuiMessage_ButtonPressed, this, kGuiCallback(MainMenu_ItemClick));
 	mpMainMenuCompound->AddShortcut(eKeyModifier_None, eKey_B);

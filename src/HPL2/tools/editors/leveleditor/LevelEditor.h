@@ -159,6 +159,7 @@ protected:
 
 	cWidgetMainMenu* CreateMainMenu();
 	void UpdateEditMenu();
+	bool CanFlipPlane();
 
 	tWString GetMapScriptFilename();
 	void Command_ViewMapScript();
@@ -207,6 +208,7 @@ protected:
 	cWidgetMenuItem* mpMainMenuRedo;
 	cWidgetMenuItem* mpMainMenuDelete;
 	cWidgetMenuItem* mpMainMenuClone;
+	cWidgetMenuItem* mpMainMenuFlipPlane;
 	cWidgetMenuItem* mpMainMenuSearch;
 	cWidgetMenuItem* mpMainMenuGroup;
 	cWidgetMenuItem* mpMainMenuLevelSettings;
