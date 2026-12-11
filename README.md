@@ -135,6 +135,12 @@ Start-Process .\artifacts\Release\MapView.exe -WorkingDirectory 'C:\path\to\Amne
 
 It reads `resources.cfg` and `materials.cfg` from the working directory, and writes `mapview.log` and `mapview.cfg` to `Documents/HPL2/`. Like the game, it saves a `.map_cache` file next to the map it loads. Its log warns that it has no loader for game types such as `SwingDoor` or `Script` areas; MapView doesn't load them.
 
+### Building ModelView
+
+Run `./scripts/build-windows-model-view.ps1` to build `artifacts/Release/ModelView.exe` with the same Release/Win32 toolchain. Copy it into an Amnesia game directory to run it. A model path can be passed as its command-line argument.
+
+ModelView also requires viewer assets, which are not bundled in this repository. For a game copy with the editors installed, create a `viewer` directory and copy `editor/models/editor_rect.dae` there as `modelview_rect.dae`, plus `editor/textures/editor_rect.mat`, `editor_rect.tga`, and `editor_rect_nrm.jpg` under their original names. Copy `editor_default_diffuse.jpg` as `modelview_diffuse_null.jpg` and `editor_rect_nrm.jpg` as `modelview_nmap_null.jpg` into that directory. These editor assets provide replacements for the original viewer floor and fallback textures. The game's `resources.cfg` must include `/viewer` with subdirectories enabled.
+
 ### Manual testing with the Controller
 
 To exercise the Game Interaction Protocol against a running `Amnesia.exe`, use [amnesia-csharp-controller](https://github.com/amnesia-spelos/amnesia-csharp-controller), an internal development tool cloned next to this repository. It sends every typed line to the game unchanged and prints every received line with a timestamp. It needs the .NET 10 SDK:
